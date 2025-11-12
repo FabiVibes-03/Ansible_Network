@@ -1,0 +1,78 @@
+---
+- name: Configurar Router Principal (R1)
+  hosts: routers
+  gather_facts: no
+
+  tasks:
+    - name: Aplicar configuración del router
+      ios_config:
+        src: templates/base_config_router.j2
+
+
+- name: Configurar Switches (SW1, SW2, SW3)
+  hosts: switches
+  gather_facts: no
+
+  vars:
+    ip_map:
+      sw1: 192.168.10.2
+      sw2: 192.168.10.3
+      sw3: 192.168.10.4
+
+  tasks:
+    - name: Aplicar configuración de switches
+      ios_config:
+        src: templates/base_config_switch.j2
+        vars:
+          ip_address: "{{ ip_map[inventory_hostname] }}"
+
+
+- name: Verificar comunicación entre VLANs
+  hosts: routers
+  gather_facts: no
+
+  tasks:
+    - name: Ping VLAN 10 → VLAN 30 (Permitido)
+      ios_command:
+        commands:
+          - ping 192.168.30.1
+      register: ping_ac
+
+    - name: Mostrar resultado A↔C
+      debug:
+        msg: >
+          {% if '!!!!!' in ping_ac.stdout[0] %}
+            ✅ VLAN 10 puede comunicarse con VLAN 30 (Correcto)
+          {% else %}
+            ❌ VLAN 10 NO puede comunicarse con VLAN 30
+          {% endif %}
+
+    - name: Ping VLAN 20 → VLAN 40 (Permitido)
+      ios_command:
+        commands:
+          - ping 192.168.40.1
+      register: ping_bd
+
+    - name: Mostrar resultado B↔D
+      debug:
+        msg: >
+          {% if '!!!!!' in ping_bd.stdout[0] %}
+            ✅ VLAN 20 puede comunicarse con VLAN 40 (Correcto)
+          {% else %}
+            ❌ VLAN 20 NO puede comunicarse con VLAN 40
+          {% endif %}
+
+    - name: Ping VLAN 10 → VLAN 20 (Bloqueado)
+      ios_command:
+        commands:
+          - ping 192.168.20.1
+      register: ping_ab
+
+    - name: Mostrar resultado A↔B
+      debug:
+        msg: >
+          {% if '!!!!!' in ping_ab.stdout[0] %}
+            ⚠️ VLAN 10 puede comunicarse con VLAN 20 (Debería estar bloqueado)
+          {% else %}
+            ✅ VLAN 10 NO se comunica con VLAN 20 (Correcto)
+          {% endif %}

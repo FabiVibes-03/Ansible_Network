@@ -1,0 +1,101 @@
+hostname {{ inventory_hostname | upper }}
+!
+username admin privilege 15 secret admin123
+ip domain-name red.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+!
+interface vlan 1
+ ip address {{ ip_address }} 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 192.168.10.1
+!
+vlan 10
+ name VLAN_A
+vlan 20
+ name VLAN_B
+vlan 30
+ name VLAN_C
+vlan 40
+ name VLAN_D
+!
+{% if inventory_hostname == 'sw1' %}
+! SWITCH PRINCIPAL
+interface range fa0/1 - 4
+ switchport mode access
+ switchport access vlan 10
+!
+interface range fa0/5 - 8
+ switchport mode access
+ switchport access vlan 20
+!
+interface fa0/9
+ description Trunk to Router
+ switchport mode trunk
+!
+interface fa0/10
+ description Trunk to SW2
+ switchport mode trunk
+!
+interface fa0/11
+ description Trunk to SW3
+ switchport mode trunk
+!
+interface range fa0/12 - 15
+ switchport mode access
+ switchport access vlan 30
+!
+interface range fa0/16 - 19
+ switchport mode access
+ switchport access vlan 40
+!
+
+{% elif inventory_hostname == 'sw2' %}
+! SWITCH HIJO 1
+interface range fa0/1 - 5
+ switchport mode access
+ switchport access vlan 10
+!
+interface range fa0/6 - 10
+ switchport mode access
+ switchport access vlan 20
+!
+interface range fa0/11 - 15
+ switchport mode access
+ switchport access vlan 30
+!
+interface range fa0/16 - 20
+ switchport mode access
+ switchport access vlan 40
+!
+interface fa0/9
+ description Trunk to SW1
+ switchport mode trunk
+!
+
+{% elif inventory_hostname == 'sw3' %}
+! SWITCH HIJO 2
+interface range fa0/1 - 5
+ switchport mode access
+ switchport access vlan 10
+!
+interface range fa0/6 - 10
+ switchport mode access
+ switchport access vlan 20
+!
+interface range fa0/11 - 15
+ switchport mode access
+ switchport access vlan 30
+!
+interface range fa0/16 - 20
+ switchport mode access
+ switchport access vlan 40
+!
+interface fa0/9
+ description Trunk to SW1
+ switchport mode trunk
+!
+{% endif %}
+end
+
